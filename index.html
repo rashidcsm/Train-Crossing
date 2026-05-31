@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Train Crossing</title>
+
+<style>
+body{
+  font-family: Arial;
+  background:#0b1220;
+  color:white;
+  padding:10px;
+}
+
+.box{
+  background:#1e293b;
+  padding:12px;
+  margin-bottom:10px;
+  border-radius:10px;
+}
+
+select,input,button{
+  width:100%;
+  padding:10px;
+  margin-top:5px;
+  border-radius:6px;
+  border:none;
+}
+
+button{
+  background:#22c55e;
+  font-weight:bold;
+  color:white;
+}
+
+.result{
+  background:#0f172a;
+  padding:12px;
+  border-radius:10px;
+  margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h4>🚆 Offline Train Crossing System</h2>
+
+<div class="box">
+<h3>Train 1</h3>
+<select id="t1"></select>
+<select id="s1"></select>
+<input type="time" id="time1">
+</div>
+
+<div class="box">
+<h3>Train 2</h3>
+<select id="t2"></select>
+<select id="s2"></select>
+<input type="time" id="time2">
+</div>
+
+<button onclick="findCrossing()">Find Crossing</button>
+
+<div class="result" id="result"></div>
+
+<script>
+
+// ================= ALL TRAINS OFFLINE DATA =================
+const trains = {
+
+// UP Direction (CTG → CXB)
+"814":[
+{station:"CTG",time:"04:20"},{station:"CGJ",time:"04:25"},{station:"JTLA",time:"04:27"},
+{station:"CTGP",time:"04:28"},{station:"SLHR",time:"04:30"},{station:"JNHT",time:"04:39"},
+{station:"GMDI",time:"04:45"},{station:"BNGR",time:"04:50"},{station:"DLGT",time:"04:54"},
+{station:"KNMN",time:"04:57"},{station:"PTW",time:"05:00"},{station:"CKSL",time:"05:03"},
+{station:"KRNA",time:"05:05"},{station:"KNNR",time:"05:09"},{station:"KNHT",time:"05:11"},
+{station:"HSH",time:"05:15"},{station:"DHZ",time:"05:19"},{station:"SKNA",time:"05:27"},
+{station:"LGRA",time:"05:37"},{station:"HRBG",time:"06:00"},{station:"CKR",time:"06:09"},
+{station:"DLZ",time:"06:28"},{station:"ISB",time:"06:42"},{station:"RMU",time:"06:56"},
+{station:"CXB",time:"07:20"}
+],
+
+"816":[
+{station:"CTG",time:"11:40"},{station:"CGJ",time:"11:45"},{station:"JTLA",time:"11:47"},
+{station:"CTGP",time:"11:49"},{station:"SLHR",time:"11:51"},{station:"JNHT",time:"12:00"},
+{station:"GMDI",time:"12:07"},{station:"BNGR",time:"12:12"},{station:"DLGT",time:"12:16"},
+{station:"KNMN",time:"12:19"},{station:"PTW",time:"12:22"},{station:"CKSL",time:"12:25"},
+{station:"KRNA",time:"12:27"},{station:"KNNR",time:"12:31"},{station:"KNHT",time:"12:33"},
+{station:"HSH",time:"12:37"},{station:"DHZ",time:"12:42"},{station:"SKNA",time:"12:50"},
+{station:"LGRA",time:"13:00"},{station:"HRBG",time:"13:24"},{station:"CKR",time:"13:34"},
+{station:"DLZ",time:"13:54"},{station:"ISB",time:"14:08"},{station:"RMU",time:"14:22"},
+{station:"CXB",time:"14:40"}
+],
+
+"821":[
+{station:"CTG",time:"05:50"},{station:"CGJ",time:"05:55"},{station:"JTLA",time:"05:57"},
+{station:"CTGP",time:"05:58"},{station:"SLHR",time:"06:02"},{station:"JNHT",time:"06:16"},
+{station:"GMDI",time:"06:25"},{station:"BNGR",time:"06:32"},{station:"DLGT",time:"06:36"},
+{station:"KNMN",time:"06:39"},{station:"PTW",time:"06:42"},{station:"CKSL",time:"06:45"},
+{station:"KRNA",time:"06:47"},{station:"KNNR",time:"06:51"},{station:"KNHT",time:"06:53"},
+{station:"HSH",time:"06:57"},{station:"DHZ",time:"07:06"},{station:"SKNA",time:"07:19"},
+{station:"LGRA",time:"07:32"},{station:"HRBG",time:"07:58"},{station:"CKR",time:"08:12"},
+{station:"DLZ",time:"08:35"},{station:"ISB",time:"08:54"},{station:"RMU",time:"09:08"},
+{station:"CXB",time:"09:25"}
+],
+  
+"823": [
+{station:"CTG",time:"15:10"},{station:"CGJ",time:"15:15"},{station:"JTLA",time:"15:17"},
+{station:"CTGP",time:"15:18"},{station:"SLHR",time:"15:23"},{station:"JNHT",time:"15:33"},
+{station:"GMDI",time:"15:42"},{station:"BNGR",time:"15:49"},{station:"DLGT",time:"15:53"},
+{station:"KNMN",time:"15:56"},{station:"PTW",time:"16:02"},{station:"CKSL",time:"16:05"},
+{station:"KRNA",time:"16:07"},{station:"KNNR",time:"16:11"},{station:"KNHT",time:"16:13"},
+{station:"HSH",time:"16:17"},{station:"DHZ",time:"16:24"},{station:"SKNA",time:"16:37"},
+{station:"LGRA",time:"16:52"},{station:"HRBG",time:"17:20"},{station:"CKR",time:"17:34"},
+{station:"DLZ",time:"17:58"},{station:"ISB", time:"18:17"},{station:"RMU",time:"18:36"},
+{station:"CXB", time:"19:00"} 
+],
+
+// DOWN Direction (CXB → CTG)
+"813":[
+{station:"CXB",time:"12:30"},{station:"RMU",time:"12:42"},{station:"ISB",time:"12:56"},
+{station:"DLZ",time:"13:10"},{station:"CKR",time:"13:36"},{station:"HRBG",time:"13:49"},
+{station:"LGRA",time:"14:12"},{station:"SKNA",time:"14:22"},{station:"DHZ",time:"14:30"},
+{station:"HSH",time:"14:33"},{station:"KNHT",time:"14:36"},{station:"KNNR",time:"14:38"},
+{station:"KRNA",time:"14:42"},{station:"CKSL",time:"14:44"},{station:"PTW",time:"14:47"},
+{station:"KNMN",time:"14:50"},{station:"DLGT",time:"14:53"},{station:"BNGR",time:"14:57"},
+{station:"GMDI",time:"15:02"},{station:"JNHT",time:"15:10"},{station:"SLHR",time:"15:20"},
+{station:"CTGP",time:"15:22"},{station:"JTLA",time:"15:23"},{station:"CGJ",time:"15:27"},
+{station:"CTG",time:"16:00"}
+],
+
+"822":[
+{station:"CXB",time:"10:20"},{station:"RMU",time:"10:35"},{station:"ISB",time:"10:53"},
+{station:"DLZ",time:"11:12"},{station:"CKR",time:"11:33"},{station:"HRBG",time:"11:55"},
+{station:"LGRA",time:"12:10"},{station:"SKNA",time:"12:25"},{station:"DHZ",time:"12:40"},
+{station:"HSH",time:"12:45"},{station:"KNHT",time:"12:48"},{station:"KNNR",time:"12:50"},
+{station:"KRNA",time:"12:54"},{station:"CKSL",time:"12:56"},{station:"PTW",time:"12:59"},
+{station:"KNMN",time:"13:02"},{station:"DLGT",time:"13:05"},{station:"BNGR",time:"13:09"},
+{station:"GMDI",time:"13:14"},{station:"JNHT",time:"13:20"},{station:"SLHR",time:"13:28"},
+{station:"CTGP",time:"13:30"},{station:"JTLA",time:"13:31"},{station:"CGJ",time:"13:35"},
+{station:"CTG",time:"14:10"}
+],
+  
+"815": [
+   {station:"CXB", time:"19:45"},
+   {station:"RMU", time:"19:56"},
+   {station:"ISB", time:"20:10"},
+   {station:"DLZ", time:"20:24"},
+   {station:"CKR", time:"20:43"},
+   {station:"HRBG", time:"20:52"},
+   {station:"LGRA", time:"21:15"},
+   {station:"SKNA", time:"21:25"},
+   {station:"DHZ", time:"21:33"},
+   {station:"HSH", time:"21:38"},
+   {station:"KNHT", time:"21:42"},
+   {station:"KNNR", time:"21:44"},
+   {station:"KRNA", time:"21:48"},
+   {station:"CKSL", time:"21:50"},
+   {station:"PTW", time:"21:53"},
+   {station:"KNMN", time:"21:56"},
+   {station:"DLGT", time:"21:59"},
+   {station:"BNGR", time:"22:03"},
+   {station:"GMDI", time:"22:08"},
+   {station:"JNHT", time:"22:14"},
+   {station:"SLHR", time:"22:22"},
+   {station:"CTGP", time:"22:24"},
+   {station:"JTLA", time:"22:25"},
+   {station:"CGJ", time:"22:28"},
+   {station:"CTG", time:"23:15"}
+  ],
+  
+"824": [
+   {station:"CXB", time:"20:00"},
+   {station:"RMU", time:"20:17"},
+   {station:"ISB", time:"20:33"},
+   {station:"DLZ", time:"20:50"},
+   {station:"CKR", time:"21:14"},
+   {station:"HRBG", time:"21:28"},
+   {station:"LGRA", time:"21:54"},
+   {station:"SKNA", time:"22:07"},
+   {station:"DHZ", time:"22:20"},
+   {station:"HSH", time:"22:26"},
+   {station:"KNHT", time:"22:30"},
+   {station:"KNNR", time:"22:32"},
+   {station:"KRNA", time:"22:36"},
+   {station:"CKSL", time:"22:38"},
+   {station:"PTW", time:"22:44"},
+   {station:"KNMN", time:"22:49"},
+   {station:"DLGT", time:"22:52"},
+   {station:"BNGR", time:"22:56"},
+   {station:"GMDI", time:"23:01"},
+   {station:"JNHT", time:"23:12"},
+   {station:"SLHR", time:"23:25"},
+   {station:"CTGP", time:"23:29"},
+   {station:"JTLA", time:"23:30"},
+   {station:"CGJ", time:"23:35"},
+   {station:"CTG", time:"23:50"}
+	 ],
+  
+};
+
+// ================= CROSSING STATIONS =================
+const crossingStations=[
+"RMU","ISB","DLZ","CKR","HRBG","LGRA","SKNA","DHZ","PTW","GMDI","JNHT","SLHR"
+];
+
+// ================= INIT =================
+function init(){
+  let t1=document.getElementById("t1");
+  let t2=document.getElementById("t2");
+
+  for(let t in trains){
+    t1.innerHTML+=`<option>${t}</option>`;
+    t2.innerHTML+=`<option>${t}</option>`;
+  }
+
+  updateStations("t1","s1");
+  updateStations("t2","s2");
+}
+
+function updateStations(tid,sid){
+  let t=document.getElementById(tid).value;
+  let s=document.getElementById(sid);
+
+  s.innerHTML="";
+  trains[t].forEach(x=>{
+    s.innerHTML+=`<option>${x.station}</option>`;
+  });
+}
+
+document.getElementById("t1").onchange=()=>updateStations("t1","s1");
+document.getElementById("t2").onchange=()=>updateStations("t2","s2");
+
+// ================= TIME =================
+function toMin(t){
+  let [h,m]=t.split(":").map(Number);
+  return h*60+m;
+}
+function toTime(m){
+  let h=Math.floor(m/60)%24;
+  let mm=m%60;
+  return `${String(h).padStart(2,"0")}:${String(mm).padStart(2,"0")}`;
+}
+
+// ================= ETA =================
+function getETA(train,currentStation,currentTime){
+
+  let idx=train.findIndex(x=>x.station==currentStation);
+
+  let base=toMin(currentTime);
+  let sched=toMin(train[idx].time);
+
+  let delay=base-sched;
+
+  let eta={};
+
+  for(let i=idx;i<train.length;i++){
+    eta[train[i].station]=toMin(train[i].time)+delay;
+  }
+
+  return eta;
+}
+
+// ================= CROSSING =================
+function findCrossing(){
+
+  let t1=document.getElementById("t1").value;
+  let t2=document.getElementById("t2").value;
+
+  let s1=document.getElementById("s1").value;
+  let s2=document.getElementById("s2").value;
+
+  let time1=document.getElementById("time1").value;
+  let time2=document.getElementById("time2").value;
+
+  let eta1=getETA(trains[t1],s1,time1);
+  let eta2=getETA(trains[t2],s2,time2);
+
+  let best=null;
+  let bestDiff=999;
+
+  crossingStations.forEach(st=>{
+    if(eta1[st] && eta2[st]){
+
+      let diff=Math.abs(eta1[st]-eta2[st]);
+
+      if(diff<bestDiff){
+        bestDiff=diff;
+        best={
+          station:st,
+          t1:eta1[st],
+          t2:eta2[st],
+          meet:Math.max(eta1[st],eta2[st])
+        };
+      }
+    }
+  });
+
+  document.getElementById("result").innerHTML=`
+    <h3>🚉 Crossing Result</h3>
+    <b>Station:</b> ${best.station}<br><br>
+
+    Train ${t1}: ${toTime(best.t1)}<br>
+    Train ${t2}: ${toTime(best.t2)}<br><br>
+
+    <b>Crossing Time:</b> ${toTime(best.meet)}<br>
+    <b>Delay Gap:</b> ${Math.round(bestDiff)} min
+  `;
+}
+
+init();
+
+</script>
+
+</body>
+</html>
